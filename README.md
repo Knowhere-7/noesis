@@ -131,9 +131,11 @@ non-retrievable candidate. Only an identity with `publish_memory` may write
 directly into model context, and candidate promotion requires the separate
 `promote_candidate` capability, a reviewer-supplied approved value, and a
 review rationale. The raw candidate is preserved in audit metadata and never
-enters provider messages. Current code does not require the approved value to
-differ from the raw candidate; that open contract gap is
-[NOE-F-026](FAILURE_LEDGER.md#noe-f-026--candidate-promotion-does-not-enforce-a-changed-value).
+enters provider messages. The approved value must differ from the raw candidate
+beyond whitespace, case, and compatibility-Unicode variants — this defeats a
+crafted artifact passing through unread, not a synonym swap or a malicious
+reviewer
+([NOE-F-026](FAILURE_LEDGER.md#noe-f-026--candidate-promotion-does-not-enforce-a-changed-value)).
 
 Guardrail owners may additionally declare protected key prefixes and terms.
 Writes into an authority namespace are rejected; authority-shaped claims
