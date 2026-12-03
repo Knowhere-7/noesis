@@ -357,3 +357,50 @@ def test_negative_control_stale_readme_claim_is_caught():
     assert stale_open_claims(statuses, stale) == ["NOE-F-900"]
     assert stale_open_claims(statuses, honest) == []
     assert stale_open_claims(statuses, still_open) == []
+
+
+# ---------------------------------------------------------------------------
+# Origin counts are not verified (Ghost's ruling, 2026-12-03).
+#
+# The Murmuration figures quoted as design provenance (1,000 agents, 236
+# survivors, 54,000 ticks, Gini 0.829, faith 0.92) have no surviving run
+# record. The only artifact is reference/engine-bay-gemini.html, a static
+# dashboard mock-up showing "Active Nodes 236" and "TICK 54118". The two
+# documents also used 236 for different things (survivors of 1,000 vs. the
+# whole population). Any paragraph that cites these figures must say they
+# are not verified, so a future copy cannot quietly promote them to fact.
+# ---------------------------------------------------------------------------
+
+ORIGIN_FIGURE = re.compile(r"\b236\b|\b1,000 agents\b|\b54,000 ticks\b|\bGini 0\.829\b")
+NOT_VERIFIED = re.compile(r"not verified", re.I)
+
+
+def unverified_origin_paragraphs(text: str) -> list:
+    """Paragraphs citing an origin figure without saying it is not verified."""
+    return [
+        p.strip()[:80] for p in re.split(r"\n\s*\n", text)
+        if ORIGIN_FIGURE.search(p) and not NOT_VERIFIED.search(p)
+    ]
+
+
+def test_origin_counts_are_marked_not_verified():
+    offenders = {}
+    for name in ("README.md", "PRODUCT_ANCHOR.md"):
+        found = unverified_origin_paragraphs((ROOT / name).read_text(encoding="utf-8"))
+        if found:
+            offenders[name] = found
+    assert not offenders, f"origin figures cited without 'not verified': {offenders}"
+
+
+def test_origin_counts_gap_is_disclosed():
+    data = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    ledger_md = (ROOT / "FAILURE_LEDGER.md").read_text(encoding="utf-8")
+    assert any("origin" in gap.lower() and "236" in gap for gap in data["disclosure_gaps"])
+    gaps = ledger_md.split("## Evidence gaps", 1)[1]
+    assert "236" in gaps
+
+
+def test_negative_control_unmarked_origin_figure_is_caught():
+    assert unverified_origin_paragraphs("236 agents reached consensus.") == ["236 agents reached consensus."]
+    assert unverified_origin_paragraphs("236 agents (not verified) reached consensus.") == []
+    assert unverified_origin_paragraphs("Suite: 2360 passed.") == []

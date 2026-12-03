@@ -183,6 +183,12 @@ competitor. All listed corpus measurements are first-party.
   was not committed.
 - Some RED results are preserved without a committed intermediate source tree.
 - Field timing without raw telemetry is treated as anecdote, not measurement.
+- The Murmuration origin figures (1,000 agents, 236 survivors, 54,000 ticks,
+  Gini 0.829, faith 0.92) have no surviving run record. The only artifact is a
+  static dashboard mock-up (`reference/engine-bay-gemini.html`: "Active Nodes
+  236", tick 54,118). README and PRODUCT_ANCHOR used 236 for different things
+  (survivors of 1,000 vs. the whole population). Marked not verified on
+  2026-12-03; design provenance only, never evidence.
 
 These gaps cannot be repaired by confident prose. Future reviews should store
 the raw report, reproducer, source hash, RED output, repair commit, and GREEN

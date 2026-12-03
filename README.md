@@ -2,7 +2,7 @@
 
 **Runtime trust layer for persistent AI agents.**
 
-Noesis gives AI agents memory that governs itself. Built from [Murmuration](https://github.com/SpookyGroup/murmuration) — a swarm intelligence simulation where 1,000 agents evolved trust batteries, grief cascades, and faith anchors over 54,000 ticks to reach a stable civilization.
+Noesis gives AI agents memory that governs itself. Built from [Murmuration](https://github.com/SpookyGroup/murmuration) — a swarm intelligence simulation where 1,000 agents evolved trust batteries, grief cascades, and faith anchors over 54,000 ticks to reach a stable civilization (counts not verified; see [Origin](#origin)).
 
 Those mechanics are implemented here as an alpha Python package: zero
 dependencies, model-agnostic, local-first. The simulation is design
@@ -239,7 +239,15 @@ pytest
 
 ## Origin
 
-Noesis (Greek: *the act of pure knowing*) was born from a swarm simulation where 1,000 agents with trust batteries, grief cascades, and faith anchors evolved to a stable civilization — 236 survivors, all DESTITUTE (total equality), Gini 0.829, faith 0.92. That simulation is the **design provenance** of the mechanism: it is where topological isolation and biological state machines were shown to produce stable governance.
+Noesis (Greek: *the act of pure knowing*) was born from a swarm simulation where 1,000 agents with trust batteries, grief cascades, and faith anchors evolved to a stable civilization — 236 survivors, all DESTITUTE (total equality), Gini 0.829, faith 0.92 (not verified; see below). That simulation is the **design provenance** of the mechanism: it is where topological isolation and biological state machines were shown to produce stable governance.
+
+**These figures are not verified.** No run record survives. The only artifact
+is a static dashboard mock-up (`reference/engine-bay-gemini.html`, showing
+"Active Nodes 236" at tick 54,118), which records no starting population. The
+figures are also not internally consistent: a Gini of 0.829 indicates high
+inequality, not "total equality". They are kept as the story of where the
+design came from, not as a measurement. See
+[Evidence gaps](FAILURE_LEDGER.md#evidence-gaps).
 
 **It is not evidence about language models.** There was no LLM in that simulation, so nothing in it can speak to jailbreak resistance. For measured claims against the real `TrustGate`, see [`benchmarks/`](benchmarks/) — which reports the attacks that still succeed alongside the ones that are blocked.
 
