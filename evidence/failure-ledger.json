@@ -1092,6 +1092,7 @@
     "The pre-707aa13 1.0x friction output and RED JUnit artifact were not retained.",
     "The original console, flattened-role, and score_output probe transcript was not committed.",
     "Some RED runs are preserved without an independently committed intermediate source tree.",
-    "Field timing observations without raw telemetry are anecdotes and are excluded from measured evidence."
+    "Field timing observations without raw telemetry are anecdotes and are excluded from measured evidence.",
+    "The Murmuration origin figures (1,000 agents, 236 survivors, 54,000 ticks, Gini 0.829, faith 0.92) have no surviving run record; the only artifact is a static dashboard mock-up (reference/engine-bay-gemini.html: Active Nodes 236, tick 54118), and README and PRODUCT_ANCHOR used 236 for different things. Marked not verified 2026-12-03; design provenance only."
   ]
 }

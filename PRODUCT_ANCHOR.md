@@ -107,7 +107,8 @@ library, not a measured benchmark of the named products.
 | Memory-persistent attack friction | Not measured here | Yes — first-party development measurement only; single-turn out of scope |
 
 The governance mechanisms were derived from a Murmuration simulation where
-236 agents reached a stable consensus state over 54,000 ticks. That is design
+236 agents reached a stable consensus state over 54,000 ticks (not verified:
+no run record survives; see `FAILURE_LEDGER.md`, Evidence gaps). That is design
 provenance, not evidence about language-model security. Effects on this memory
 layer are measured separately in `benchmarks/`.
 
