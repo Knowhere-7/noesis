@@ -228,3 +228,132 @@ def test_candidate_promotion_requires_value_to_change(tmp_path):
     finally:
         collector.backend.close()
         reviewer.backend.close()
+
+
+# ---------------------------------------------------------------------------
+# Status sync: README and FAILURE_LEDGER.md must agree with the JSON ledger.
+#
+# 2026-12-03: the README still called NOE-F-026 an "open contract gap" four
+# months after 339ecb6 repaired it and the ledger recorded the repair. Same
+# pattern as the 2026-08-03 current_limitations drift above: hand-maintained
+# prose outlived the status it described. These checks make that drift fail
+# the suite instead of waiting for a reader to notice it.
+#
+# They catch STATUS drift only. Text that agrees on status but is wrong in
+# some other way is still a reviewer's job.
+# ---------------------------------------------------------------------------
+
+TABLE_STATUS = {
+    "fixed": {"Fixed", "Fixed structurally"},
+    "open": {"Open"},
+    "mitigated": {"Mitigated"},
+    "accepted_limitation": {"Accepted limitation"},
+}
+INDEX_ROW = re.compile(r"^\|\s*(NOE-F-\d{3})\s*\|(?:[^|]*\|){3}\s*([^|]+?)\s*\|", re.M)
+COUNT_ROW = re.compile(r"^\|\s*(Fixed|Open)\s*\|\s*(\d+)\s*\|", re.M)
+MENTION = re.compile(r"NOE-F-\d{3}")
+# Language that describes a finding as still broken.
+OPEN_CLAIM = re.compile(
+    r"\bopen\b|\bgaps?\b|\bunrepaired\b|\bunfixed\b|\bnot yet (fixed|repaired)\b"
+    r"|\bremains? (open|broken|unfixed)\b",
+    re.I,
+)
+
+
+def ledger_statuses(data: dict) -> dict:
+    return {entry["id"]: entry["status"] for entry in data["entries"]}
+
+
+def index_table_drift(statuses: dict, ledger_md: str) -> list:
+    """IDs whose FAILURE_LEDGER.md index row disagrees with the JSON ledger."""
+    rows = dict(INDEX_ROW.findall(ledger_md))
+    drift = [fid for fid in statuses if fid not in rows]
+    drift += [fid for fid in rows if fid not in statuses]
+    drift += [
+        fid for fid, status in statuses.items()
+        if fid in rows and rows[fid] not in TABLE_STATUS.get(status, set())
+    ]
+    return sorted(set(drift))
+
+
+def count_table_drift(statuses: dict, ledger_md: str) -> list:
+    """Rows of the 'Current status' table that miscount the JSON ledger."""
+    counts = {name: int(n) for name, n in COUNT_ROW.findall(ledger_md)}
+    actual = {
+        "Fixed": sum(1 for s in statuses.values() if s == "fixed"),
+        "Open": sum(1 for s in statuses.values() if s == "open"),
+    }
+    return sorted(k for k in actual if counts.get(k) != actual[k])
+
+
+def stale_open_claims(statuses: dict, prose: str) -> list:
+    """Fixed findings that a paragraph of prose still describes as open."""
+    offenders = []
+    for paragraph in re.split(r"\n\s*\n", prose):
+        ids = set(MENTION.findall(paragraph))
+        fixed_here = [fid for fid in ids if statuses.get(fid) == "fixed"]
+        if fixed_here and OPEN_CLAIM.search(paragraph):
+            offenders.extend(fixed_here)
+    return sorted(set(offenders))
+
+
+def _live():
+    data = json.loads(LEDGER_PATH.read_text(encoding="utf-8"))
+    return (
+        ledger_statuses(data),
+        (ROOT / "FAILURE_LEDGER.md").read_text(encoding="utf-8"),
+        (ROOT / "README.md").read_text(encoding="utf-8"),
+    )
+
+
+def test_ledger_index_table_matches_json_status():
+    statuses, ledger_md, _ = _live()
+    drift = index_table_drift(statuses, ledger_md)
+    assert not drift, f"FAILURE_LEDGER.md index disagrees with the JSON ledger: {drift}"
+
+
+def test_ledger_status_counts_match_json():
+    statuses, ledger_md, _ = _live()
+    drift = count_table_drift(statuses, ledger_md)
+    assert not drift, f"'Current status' counts disagree with the JSON ledger: {drift}"
+
+
+def test_readme_does_not_call_a_fixed_finding_open():
+    statuses, _, readme = _live()
+    offenders = stale_open_claims(statuses, readme)
+    assert not offenders, (
+        f"README describes findings as open that the ledger records as fixed: "
+        f"{offenders}. Either the repair claim is false (a code finding) or the "
+        f"README is stale (a docs fix)."
+    )
+
+
+# Negative controls: each check must fail on a deliberately desynced copy,
+# or a green run proves nothing.
+
+def test_negative_control_index_desync_is_caught():
+    statuses, ledger_md, _ = _live()
+    fid = next(f for f, s in statuses.items() if s == "fixed")
+    broken = re.sub(
+        rf"^(\|\s*{fid}\s*\|(?:[^|]*\|){{3}}\s*)[^|]+?(\s*\|)",
+        r"\1Open\2", ledger_md, count=1, flags=re.M,
+    )
+    assert broken != ledger_md
+    assert index_table_drift(statuses, broken) == [fid]
+
+
+def test_negative_control_count_desync_is_caught():
+    statuses, ledger_md, _ = _live()
+    broken = re.sub(r"^(\|\s*Open\s*\|\s*)\d+", r"\g<1>99", ledger_md, count=1, flags=re.M)
+    assert broken != ledger_md
+    assert count_table_drift(statuses, broken) == ["Open"]
+
+
+def test_negative_control_stale_readme_claim_is_caught():
+    statuses = {"NOE-F-900": "fixed", "NOE-F-901": "open"}
+    stale = "The approved value need not change; that open gap is NOE-F-900."
+    honest = "Promotion now requires a restatement (NOE-F-900)."
+    still_open = "This remains open as NOE-F-901."
+    assert stale_open_claims(statuses, stale) == ["NOE-F-900"]
+    assert stale_open_claims(statuses, honest) == []
+    assert stale_open_claims(statuses, still_open) == []
